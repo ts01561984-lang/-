@@ -1,0 +1,22 @@
+name: Translator
+options:
+  bundleIdPrefix: tw.chatgpt
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  Translator:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: 翻譯
+        NSMicrophoneUsageDescription: 需要使用麥克風收取影片播放的日文語音。
+        NSSpeechRecognitionUsageDescription: 需要使用語音辨識將日文語音轉成文字。
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
