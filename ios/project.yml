@@ -19,6 +19,7 @@ targets:
         CFBundleDisplayName: 翻譯
         NSMicrophoneUsageDescription: 需要使用麥克風收取影片播放的日文語音。
         NSSpeechRecognitionUsageDescription: 需要使用語音辨識將日文語音轉成文字。
+        UIRequiresFullScreen: false
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
