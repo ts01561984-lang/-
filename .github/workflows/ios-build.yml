@@ -20,9 +20,17 @@ jobs:
         run: xcodegen generate
       - name: Build for iPad simulator
         run: xcodebuild -project ios/Translator.xcodeproj -scheme Translator -sdk iphonesimulator -configuration Debug -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
+      - name: Archive for physical iPad (unsigned)
+        run: xcodebuild -project ios/Translator.xcodeproj -scheme Translator -destination 'generic/platform=iOS' -archivePath build/Translator-Unsigned.xcarchive CODE_SIGNING_ALLOWED=NO archive
       - name: Upload simulator app
         uses: actions/upload-artifact@v4
         with:
           name: Translator-iPad-Simulator
           path: build/DerivedData/Build/Products/Debug-iphonesimulator/Translator.app
+          if-no-files-found: error
+      - name: Upload unsigned iPad archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: Translator-iPad-Unsigned-Archive
+          path: build/Translator-Unsigned.xcarchive
           if-no-files-found: error
