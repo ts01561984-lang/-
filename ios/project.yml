@@ -7,6 +7,10 @@ targets:
   Translator:
     type: application
     platform: iOS
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "2"
+        SUPPORTS_MACCATALYST: "NO"
     sources:
       - path: Sources
     info:
