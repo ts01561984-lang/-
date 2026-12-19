@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>翻譯｜日文即時字幕</title>
+<style>
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#f8fafc;padding:24px 16px 40px}
+main{max-width:680px;margin:auto}.brand{font-size:14px;color:#9fb0c8;letter-spacing:.08em}
+h1{font-size:32px;margin:8px 0 4px}.sub{color:#aebbd0;margin:0 0 24px}
+.panel{background:#1b293d;border:1px solid #31435e;border-radius:18px;padding:18px;margin:14px 0}
+label{display:block;color:#b8c6da;font-size:13px;margin-bottom:8px}
+select,button{font:inherit;border-radius:12px;padding:13px;border:1px solid #536781;background:#263952;color:white}
+select{width:100%}button{cursor:pointer;font-weight:650}
+.actions{display:flex;gap:10px;flex-wrap:wrap}.start{background:#16a36a;border:0;flex:1}.stop{background:#3b4a60}
+.status{font-size:14px;color:#a9bdd5;margin-top:12px;min-height:22px}
+.caption{font-size:22px;line-height:1.55;min-height:76px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cn{font-size:25px;color:#8ce7bd}.small{font-size:12px;color:#91a4bd;line-height:1.6}
+</style>
+</head>
+<body><main>
+<div class="brand">LIVE VOICE TRANSLATOR</div><h1>翻譯</h1><p class="sub">日文語音 → 繁體中文字幕</p>
+<section class="panel">
+<label for="source">辨識語言</label><select id="source"><option value="ja-JP">日文</option></select>
+<label for="target" style="margin-top:14px">翻譯成</label><select id="target"><option value="zh-TW">繁體中文（台灣）</option></select>
+<div class="actions" style="margin-top:18px"><button class="start" id="start">開始收音</button><button class="stop" id="stop">停止</button></div>
+<div class="status" id="status">尚未開始。請允許麥克風權限，並讓影片聲音從 iPad 喇叭播放。</div>
+</section>
+<section class="panel"><label>辨識到的日文</label><div class="caption" id="ja">等待語音……</div></section>
+<section class="panel"><label>繁體中文翻譯</label><div class="caption cn" id="zh">翻譯會顯示在這裡。</div></section>
+<p class="small">測試原型：使用瀏覽器語音辨識及免費翻譯服務。免費服務可能有流量限制；iPad 上 Chrome 的語音辨識支援情況需實機確認。此頁不會擷取其他 App 的內部音訊，請使用喇叭播放並由麥克風收音。</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,finalText="",timer=null;
+async function translate(text){
+  if(!text.trim())return;
+  $("status").textContent="正在翻譯……";
+  try{
+    const url="https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+"&langpair=ja|zh-TW";
+    const res=await fetch(url);const data=await res.json();
+    const out=data?.responseData?.translatedText;
+    if(out)$("zh").textContent=out;
+    $("status").textContent="收音中｜翻譯服務可能有免費流量限制";
+  }catch(e){$("status").textContent="翻譯連線失敗，請稍後再試。";}
+}
+$("start").onclick=()=>{
+ if(!SR){$("status").textContent="這個瀏覽器目前沒有提供語音辨識功能。請改用支援語音辨識的瀏覽器測試，或需要加入雲端語音辨識服務。";return;}
+ if(rec){try{rec.stop()}catch(e){}}
+ rec=new SR();rec.lang="ja-JP";rec.continuous=true;rec.interimResults=true;
+ rec.onstart=()=>$("status").textContent="正在收聽日文……請讓影片從喇叭播放。";
+ rec.onresult=e=>{
+  let interim="",complete="";
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   const t=e.results[i][0].transcript;
+   if(e.results[i].isFinal)complete+=t;else interim+=t;
+  }
+  if(complete){finalText=complete;$("ja").textContent=complete;translate(complete);}
+  else if(interim)$("ja").textContent=interim;
+ };
+ rec.onerror=e=>$("status").textContent="收音錯誤："+e.error+"。請確認麥克風權限及瀏覽器支援。";
+ rec.onend=()=>{if($("status").textContent.startsWith("正在收聽"))$("status").textContent="收音已暫停。需要時請再按開始收音。";};
+ try{rec.start()}catch(e){$("status").textContent="無法啟動收音，請重新整理頁面後再試。";}
+};
+$("stop").onclick=()=>{if(rec){try{rec.stop()}catch(e){}}$("status").textContent="已停止收音。";};
+</script></body></html>
