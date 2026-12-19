@@ -35,35 +35,54 @@ select{width:100%}button{cursor:pointer;font-weight:650}
 <script>
 const $=id=>document.getElementById(id);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,finalText="",timer=null;
+let rec=null, listening=false, restartTimer=null, requestId=0;
 async function translate(text){
   if(!text.trim())return;
+  const id=++requestId;
   $("status").textContent="正在翻譯……";
   try{
     const url="https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+"&langpair=ja|zh-TW";
     const res=await fetch(url);const data=await res.json();
     const out=data?.responseData?.translatedText;
-    if(out)$("zh").textContent=out;
-    $("status").textContent="收音中｜翻譯服務可能有免費流量限制";
-  }catch(e){$("status").textContent="翻譯連線失敗，請稍後再試。";}
+    if(id===requestId && out)$("zh").textContent=out;
+    if(id===requestId && listening)$("status").textContent="正在收聽日文……";
+  }catch(e){if(id===requestId)$("status").textContent="翻譯連線失敗，請稍後再試。";}
+}
+function stopRecognition(){
+  listening=false;
+  clearTimeout(restartTimer);
+  if(rec){try{rec.stop()}catch(e){}}
+}
+function startRecognition(){
+  if(!listening || !SR)return;
+  rec=new SR();rec.lang="ja-JP";rec.continuous=true;rec.interimResults=true;
+  rec.onstart=()=>$("status").textContent="正在收聽日文……請讓影片從喇叭播放。";
+  rec.onresult=e=>{
+    let interim="",complete="";
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const t=e.results[i][0].transcript;
+      if(e.results[i].isFinal)complete+=t;else interim+=t;
+    }
+    if(complete){$("ja").textContent=complete;translate(complete);}
+    else if(interim)$("ja").textContent=interim;
+  };
+  rec.onerror=e=>{
+    $("status").textContent="收音錯誤："+e.error+"。請確認麥克風權限及瀏覽器支援。";
+    if(e.error==="not-allowed" || e.error==="service-not-allowed")stopRecognition();
+  };
+  rec.onend=()=>{
+    if(listening){
+      $("status").textContent="收音暫時中斷，正在重新連線……";
+      restartTimer=setTimeout(startRecognition,700);
+    }
+  };
+  try{rec.start()}catch(e){
+    $("status").textContent="無法啟動收音，請重新整理頁面後再試。";
+  }
 }
 $("start").onclick=()=>{
- if(!SR){$("status").textContent="這個瀏覽器目前沒有提供語音辨識功能。請改用支援語音辨識的瀏覽器測試，或需要加入雲端語音辨識服務。";return;}
- if(rec){try{rec.stop()}catch(e){}}
- rec=new SR();rec.lang="ja-JP";rec.continuous=true;rec.interimResults=true;
- rec.onstart=()=>$("status").textContent="正在收聽日文……請讓影片從喇叭播放。";
- rec.onresult=e=>{
-  let interim="",complete="";
-  for(let i=e.resultIndex;i<e.results.length;i++){
-   const t=e.results[i][0].transcript;
-   if(e.results[i].isFinal)complete+=t;else interim+=t;
-  }
-  if(complete){finalText=complete;$("ja").textContent=complete;translate(complete);}
-  else if(interim)$("ja").textContent=interim;
- };
- rec.onerror=e=>$("status").textContent="收音錯誤："+e.error+"。請確認麥克風權限及瀏覽器支援。";
- rec.onend=()=>{if($("status").textContent.startsWith("正在收聽"))$("status").textContent="收音已暫停。需要時請再按開始收音。";};
- try{rec.start()}catch(e){$("status").textContent="無法啟動收音，請重新整理頁面後再試。";}
+  if(!SR){$("status").textContent="這個瀏覽器目前沒有提供語音辨識功能。請改用支援語音辨識的瀏覽器，或需要加入雲端語音辨識服務。";return;}
+  stopRecognition();listening=true;startRecognition();
 };
-$("stop").onclick=()=>{if(rec){try{rec.stop()}catch(e){}}$("status").textContent="已停止收音。";};
+$("stop").onclick=()=>{stopRecognition();$("status").textContent="已停止收音。";};
 </script></body></html>
