@@ -56,7 +56,7 @@ final class JapaneseSpeechTranslator: ObservableObject {
 
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetooth])
+            try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetooth, .mixWithOthers])
             try session.setActive(true)
 
             let speechRequest = SFSpeechAudioBufferRecognitionRequest()
@@ -101,6 +101,9 @@ final class JapaneseSpeechTranslator: ObservableObject {
         lastTranslated = text
         translationTask?.cancel()
         translationTask = Task {
+            // Wait briefly for partial speech text to settle before translating.
+            try? await Task.sleep(for: .milliseconds(850))
+            guard !Task.isCancelled, japanese == text else { return }
             do {
                 var components = URLComponents(string: "https://api.mymemory.translated.net/get")!
                 components.queryItems = [
