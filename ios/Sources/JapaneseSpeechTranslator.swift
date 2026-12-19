@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import Speech
 import AVFoundation
 
@@ -58,14 +59,14 @@ final class JapaneseSpeechTranslator: ObservableObject {
             try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetooth])
             try session.setActive(true)
 
-            let request = SFSpeechAudioBufferRecognitionRequest()
-            request.shouldReportPartialResults = true
-            self.request = request
+            let speechRequest = SFSpeechAudioBufferRecognitionRequest()
+            speechRequest.shouldReportPartialResults = true
+            request = speechRequest
 
             let input = audioEngine.inputNode
             let format = input.outputFormat(forBus: 0)
             input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
-                request.append(buffer)
+                speechRequest.append(buffer)
             }
 
             audioEngine.prepare()
@@ -73,7 +74,7 @@ final class JapaneseSpeechTranslator: ObservableObject {
             isListening = true
             status = "正在收聽日文……請讓影片從喇叭播放。"
 
-            task = recognizer.recognitionTask(with: request) { [weak self] result, error in
+            task = recognizer.recognitionTask(with: speechRequest) { [weak self] result, error in
                 Task { @MainActor in
                     guard let self else { return }
                     if let result {
@@ -131,6 +132,7 @@ final class JapaneseSpeechTranslator: ObservableObject {
         task = nil
         request = nil
         isListening = false
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         if status.hasPrefix("正在收聽") {
             status = "已停止收音。"
         }
