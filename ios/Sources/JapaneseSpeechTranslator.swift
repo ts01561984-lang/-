@@ -20,7 +20,7 @@ final class JapaneseSpeechTranslator: ObservableObject {
         guard !isListening else { return }
         status = "正在確認權限……"
 
-        AVAudioApplication.requestRecordPermission { [weak self] granted in
+        AVAudioSession.sharedInstance().requestRecordPermission { [weak self] granted in
             Task { @MainActor in
                 guard let self else { return }
                 guard granted else {
